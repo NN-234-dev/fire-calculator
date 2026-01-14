@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>复利增长模拟器 - 专业增强版</title>
+  <!-- 引入 Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #000000;
+      color: #f5d77b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1200px;
+      background: radial-gradient(circle at top, #1b1405 0, #000 55%);
+      border-radius: 24px;
+      border: 1px solid rgba(245, 215, 123, 0.28);
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.9),
+        0 0 80px rgba(245, 215, 123, 0.15);
+      padding: 28px 28px 32px;
+      backdrop-filter: blur(14px);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .title-block h1 {
+      font-size: 26px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f7e3a4;
+    }
+
+    .title-block .subtitle {
+      margin-top: 6px;
+      font-size: 13px;
+      color: rgba(245, 215, 123, 0.7);
+    }
+
+    .tag {
+      padding: 4px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 215, 123, 0.45);
+      color: rgba(245, 215, 123, 0.85);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: transparent;
+    }
+
+    .tag:hover {
+      border-color: rgba(245, 215, 123, 0.75);
+      color: rgba(255, 241, 204, 0.95);
+      box-shadow: 0 0 12px rgba(245, 215, 123, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .tag:active {
+      transform: translateY(0);
+    }
+
+    .tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffd86b, #c89832);
+      box-shadow: 0 0 10px rgba(255, 216, 107, 0.85);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .content {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .app-container {
+        padding: 20px 18px 24px;
+        border-radius: 18px;
+      }
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top, #181109 0, #050302 55%, #020101 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(245, 215, 123, 0.24);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.9),
+        0 0 40px rgba(245, 215, 123, 0.09);
+      padding: 18px 18px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 10% 0, rgba(255, 232, 178, 0.18), transparent 55%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f8e7b8;
+    }
+
+    .card-desc {
+      margin-top: 4px;
+      font-size: 12px;
+      color: rgba(245, 215, 123, 0.72);
+    }
+
+    .divider {
+      margin: 14px 0 16px;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        rgba(245, 215, 123, 0),
+        rgba(245, 215, 123, 0.8),
+        rgba(245, 215, 123, 0)
+      );
+    }
+
+    .presets {
+      margin-bottom: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 215, 123, 0.35);
+      background: rgba(8, 6, 3, 0.6);
+      color: rgba(245, 215, 123, 0.8);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.05em;
+    }
+
+    .preset-btn:hover {
+      border-color: rgba(245, 215, 123, 0.7);
+      background: rgba(245, 215, 123, 0.12);
+      color: rgba(255, 241, 204, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .preset-btn:active {
+      transform: translateY(0);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+
+    @media (max-width: 620px) {
+      .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: rgba(245, 215, 123, 0.78);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field-label span.helper {
+      font-size: 11px;
+      color: rgba(245, 215, 123, 0.55);
+    }
+
+    .field-input-wrap {
+      position: relative;
+    }
+
+    .field input {
+      width: 100%;
+      background: rgba(3, 2, 1, 0.9);
+      border-radius: 999px;
+      border: 1px solid rgba(245, 215, 123, 0.28);
+      padding: 9px 12px 9px 11px;
+      color: #fdf3c4;
+      font-size: 13px;
+      outline: none;
+      transition:
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        background 0.18s ease,
+        transform 0.08s ease;
+    }
+
+    .field input::placeholder {
+      color: rgba(245, 215, 123, 0.4);
+    }
+
+    .field input:focus {
+      border-color: rgba(255, 230, 163, 0.9);
+      box-shadow:
+        0 0 0 1px rgba(255, 230, 163, 0.25),
+        0 0 18px rgba(255, 230, 163, 0.2);
+      background: rgba(10, 7, 4, 0.95);
+      transform: translateY(-0.5px);
+    }
+
+    .field input.error {
+      border-color: rgba(255, 120, 120, 0.7);
+      box-shadow: 0 0 0 1px rgba(255, 120, 120, 0.3);
+    }
+
+    .field-error {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #ffb8b8;
+      padding-left: 11px;
+      display: none;
+    }
+
+    .field-error.show {
+      display: block;
+    }
+
+    .unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: rgba(245, 215, 123, 0.65);
+      pointer-events: none;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #f5c156;
+    }
+
+    .checkbox-group label {
+      font-size: 12px;
+      color: rgba(245, 215, 123, 0.8);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .select-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .select-group select {
+      flex: 1;
+      background: rgba(3, 2, 1, 0.9);
+      border-radius: 999px;
+      border: 1px solid rgba(245, 215, 123, 0.28);
+      padding: 9px 12px;
+      color: #fdf3c4;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .select-group select:focus {
+      border-color: rgba(255, 230, 163, 0.9);
+      box-shadow:
+        0 0 0 1px rgba(255, 230, 163, 0.25),
+        0 0 18px rgba(255, 230, 163, 0.2);
+      background: rgba(10, 7, 4, 0.95);
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #2b1a02;
+      background: linear-gradient(135deg, #ffe092, #f5c156, #e3a427);
+      box-shadow:
+        0 0 0 1px rgba(255, 237, 179, 0.7),
+        0 14px 30px rgba(0, 0, 0, 0.95),
+        0 0 38px rgba(245, 215, 123, 0.5);
+      transition:
+        transform 0.1s ease,
+        box-shadow 0.1s ease,
+        filter 0.12s ease,
+        background 0.2s ease;
+    }
+
+    .btn-primary span.pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #fff4cf, #f3ab22);
+      box-shadow:
+        0 0 0 0 rgba(242, 189, 76, 0.9),
+        0 0 16px rgba(242, 189, 76, 0.9);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow:
+          0 0 0 0 rgba(242, 189, 76, 0.9),
+          0 0 16px rgba(242, 189, 76, 0.9);
+      }
+      80% {
+        box-shadow:
+          0 0 0 9px rgba(242, 189, 76, 0),
+          0 0 10px rgba(242, 189, 76, 0.6);
+      }
+      100% {
+        box-shadow:
+          0 0 0 0 rgba(242, 189, 76, 0),
+          0 0 16px rgba(242, 189, 76, 0.9);
+      }
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow:
+        0 0 0 1px rgba(255, 243, 210, 0.9),
+        0 18px 36px rgba(0, 0, 0, 0.98),
+        0 0 52px rgba(245, 215, 123, 0.7);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow:
+        0 0 0 1px rgba(255, 243, 210, 0.9),
+        0 10px 22px rgba(0, 0, 0, 0.9),
+        0 0 35px rgba(245, 215, 123, 0.6);
+    }
+
+    .btn-secondary {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 215, 123, 0.4);
+      background: rgba(8, 6, 3, 0.6);
+      color: rgba(245, 215, 123, 0.85);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(245, 215, 123, 0.7);
+      background: rgba(245, 215, 123, 0.12);
+      color: rgba(255, 241, 204, 0.95);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: rgba(245, 215, 123, 0.6);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #ffeec2, #f2bf62);
+    }
+
+    .stats {
+      margin-top: 10px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px dashed rgba(245, 215, 123, 0.32);
+      background: radial-gradient(circle at top left, rgba(245, 215, 123, 0.08), transparent 60%);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px 10px;
+    }
+
+    @media (max-width: 620px) {
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: rgba(245, 215, 123, 0.6);
+    }
+
+    .stat-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffeec0;
+    }
+
+    .chart-card {
+      background: radial-gradient(circle at 15% 0, #1a1307 0, #040201 55%, #000 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(245, 215, 123, 0.25);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.95),
+        0 0 48px rgba(245, 215, 123, 0.15);
+      padding: 18px 18px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 0 0, rgba(243, 214, 138, 0.23), transparent 45%),
+        radial-gradient(circle at 100% 100%, rgba(176, 135, 51, 0.18), transparent 50%);
+      opacity: 0.9;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    .chart-card-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chart-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #f8e7b5;
+    }
+
+    .chart-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      border: 1px solid rgba(245, 215, 123, 0.45);
+      padding: 3px 8px;
+      font-size: 10px;
+      color: rgba(245, 215, 123, 0.83);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .pill-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #fff4cf, #e5b159);
+    }
+
+    .chart-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      margin-top: 8px;
+    }
+
+    .chart-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      color: rgba(245, 215, 123, 0.45);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .chart-summary {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: radial-gradient(circle at top left, rgba(245, 215, 123, 0.1), transparent 70%);
+      border: 1px solid rgba(245, 215, 123, 0.2);
+      font-size: 12px;
+      color: rgba(255, 241, 204, 0.9);
+      line-height: 1.6;
+      display: none;
+    }
+
+    .chart-summary.show {
+      display: block;
+    }
+
+    .chart-summary strong {
+      color: #ffeec0;
+      font-weight: 600;
+    }
+
+    .chart-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: rgba(245, 215, 123, 0.68);
+      flex-wrap: wrap;
+    }
+
+    .legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-color {
+      width: 10px;
+      height: 3px;
+      border-radius: 999px;
+    }
+
+    .legend-color.total {
+      background: linear-gradient(90deg, #ffebc2, #f4b749);
+      box-shadow: 0 0 8px rgba(244, 183, 73, 0.9);
+    }
+
+    .legend-color.principal {
+      background: linear-gradient(90deg, #84724a, #b79d63);
+    }
+
+    .legend-color.real {
+      background: linear-gradient(90deg, #a8d5ba, #7ab896);
+    }
+
+    .chart-note {
+      text-align: right;
+      opacity: 0.85;
+    }
+
+    .error {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #ffb8b8;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <div class="title-block">
+      <h1>COMPOUNDING SIMULATOR PRO</h1>
+      <div class="subtitle">
+        专业级复利模拟器：月度复利、通胀调整、多情景对比、图表导出
+      </div>
+    </div>
+    <button id="themeTag" class="tag" type="button">
+      <span class="tag-dot"></span>
+      <span>PRO EDITION</span>
+    </button>
+  </div>
+
+  <div class="content">
+    <div class="card">
+      <div class="card-inner">
+        <div class="card-header">
+          <div>
+            <div class="card-title">参数设定</div>
+            <div class="card-desc">设置你的本金、收益率和追加策略，支持月度复利与通胀调整。</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="presets">
+          <button class="preset-btn" data-preset="worker">普通打工人方案</button>
+          <button class="preset-btn" data-preset="aggressive">进取型方案</button>
+          <button class="preset-btn" data-preset="conservative">保守型方案</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <div class="field-label">
+              <span>初始本金</span>
+              <span class="helper">建议输入整数</span>
+            </div>
+            <div class="field-input-wrap">
+              <input id="principal" type="number" min="0" step="100"
+                     placeholder="例如：100000" />
+              <span class="unit">元</span>
+            </div>
+            <div class="field-error" id="error-principal"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>年化收益率</span>
+              <span class="helper">请输入百分比</span>
+            </div>
+            <div class="field-input-wrap">
+              <input id="rate" type="number" step="0.1" placeholder="例如：8" />
+              <span class="unit">% / 年</span>
+            </div>
+            <div class="field-error" id="error-rate"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>投资年限</span>
+              <span class="helper">1 - 60 年</span>
+            </div>
+            <div class="field-input-wrap">
+              <input id="years" type="number" min="1" max="60" step="1"
+                     placeholder="例如：30" />
+              <span class="unit">年</span>
+            </div>
+            <div class="field-error" id="error-years"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>每年追加存款</span>
+              <span class="helper">每年年末追加</span>
+            </div>
+            <div class="field-input-wrap">
+              <input id="yearlyDeposit" type="number" min="0" step="100"
+                     placeholder="例如：20000" />
+              <span class="unit">元 / 年</span>
+            </div>
+            <div class="field-error" id="error-yearlyDeposit"></div>
+          </div>
+
+          <div class="field full-width">
+            <div class="field-label">
+              <span>复利频率</span>
+              <span class="helper">影响最终收益</span>
+            </div>
+            <div class="select-group">
+              <select id="compoundFrequency">
+                <option value="yearly">年度复利（每年一次）</option>
+                <option value="monthly" selected>月度复利（每月一次，更精确）</option>
+                <option value="quarterly">季度复利（每季度一次）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>预期通胀率</span>
+              <span class="helper">可选，用于计算实际购买力</span>
+            </div>
+            <div class="field-input-wrap">
+              <input id="inflationRate" type="number" step="0.1" min="0" max="20"
+                     placeholder="例如：2.5" value="2.5" />
+              <span class="unit">% / 年</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>启用通胀调整</span>
+            </div>
+            <div class="checkbox-group">
+              <input type="checkbox" id="enableInflation" checked />
+              <label for="enableInflation">显示实际购买力曲线</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="simulateBtn" class="btn-primary">
+            <span class="pulse"></span>
+            <span>开始推演</span>
+          </button>
+          <div style="display: flex; gap: 8px;">
+            <button id="exportBtn" class="btn-secondary" style="flex: 1;">导出图表</button>
+            <button id="saveScenarioBtn" class="btn-secondary" style="flex: 1;">保存方案</button>
+          </div>
+          <div class="hint">
+            <span class="hint-dot"></span>
+            <span>月度复利模式下，追加存款按月均摊投入。</span>
+          </div>
+        </div>
+
+        <div id="error" class="error"></div>
+
+        <div class="stats">
+          <div class="stat-item">
+            <div class="stat-label">最终资产</div>
+            <div id="statTotal" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">总投入本金</div>
+            <div id="statPrincipal" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">累计收益</div>
+            <div id="statProfit" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">实际购买力</div>
+            <div id="statRealValue" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">年化收益率</div>
+            <div id="statCAGR" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">资产倍数</div>
+            <div id="statMultiplier" class="stat-value">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-inner">
+        <div class="chart-header">
+          <div class="chart-title">资产增长曲线</div>
+          <div class="chart-actions">
+            <div class="pill">
+              <span class="pill-dot"></span>
+              <span>Hover 显示详情</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-wrapper">
+          <canvas id="growthChart"></canvas>
+          <div id="chartPlaceholder" class="chart-placeholder">
+            等待参数输入… 点击左侧「开始推演」以生成你的专属复利曲线。
+          </div>
+        </div>
+
+        <div id="chartSummary" class="chart-summary"></div>
+
+        <div class="chart-footer">
+          <div class="legend">
+            <span class="legend-item">
+              <span class="legend-color total"></span>
+              <span>总资产（名义）</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-color principal"></span>
+              <span>累计投入本金</span>
+            </span>
+            <span class="legend-item" id="realLegend" style="display: none;">
+              <span class="legend-color real"></span>
+              <span>实际购买力</span>
+            </span>
+          </div>
+          <div class="chart-note">
+            数据仅为数学模拟，未考虑税费及市场波动。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 让导出的 PNG 保持界面黑金背景（canvas 默认透明，导出会丢失 CSS 背景）
+  // 思路：在 Chart.js 绘制前，先把 canvas 背景画成黑金渐变。
+  const chartCanvasBackgroundPlugin = {
+    id: "chartCanvasBackground",
+    beforeDraw(chart, args, pluginOptions) {
+      const { ctx, width, height } = chart;
+      const enabled = pluginOptions && pluginOptions.enabled !== false;
+      if (!enabled) return;
+
+      ctx.save();
+      // 把背景画在所有图层的最底部
+      ctx.globalCompositeOperation = "destination-over";
+
+      // 纯黑底
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, width, height);
+
+      // 叠一层金色径向光晕（贴近页面风格）
+      const glow = ctx.createRadialGradient(
+        width * 0.22, height * 0.12, 10,
+        width * 0.22, height * 0.12, Math.max(width, height) * 0.9
+      );
+      glow.addColorStop(0, "rgba(245, 215, 123, 0.18)");
+      glow.addColorStop(0.45, "rgba(245, 215, 123, 0.06)");
+      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.restore();
+    }
+  };
+
+  // 注册插件（Chart.js v3+）
+  if (window.Chart && Chart.register) {
+    Chart.register(chartCanvasBackgroundPlugin);
+  }
+
+  function formatCurrency(value) {
+    if (!isFinite(value)) return "-";
+    return value.toLocaleString("zh-CN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatNumber(value) {
+    if (!isFinite(value)) return "-";
+    if (value >= 100000000) {
+      return (value / 100000000).toFixed(2).replace(/\.00$/, "") + " 亿";
+    } else if (value >= 10000) {
+      return (value / 10000).toFixed(2).replace(/\.00$/, "") + " 万";
+    }
+    return value.toLocaleString("zh-CN", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatPercent(value) {
+    if (!isFinite(value)) return "-";
+    return (value * 100).toFixed(2) + "%";
+  }
+
+  const principalInput = document.getElementById("principal");
+  const rateInput = document.getElementById("rate");
+  const yearsInput = document.getElementById("years");
+  const yearlyDepositInput = document.getElementById("yearlyDeposit");
+  const compoundFrequencySelect = document.getElementById("compoundFrequency");
+  const inflationRateInput = document.getElementById("inflationRate");
+  const enableInflationCheckbox = document.getElementById("enableInflation");
+  const simulateBtn = document.getElementById("simulateBtn");
+  const exportBtn = document.getElementById("exportBtn");
+  const saveScenarioBtn = document.getElementById("saveScenarioBtn");
+  const themeTag = document.getElementById("themeTag");
+  const errorBox = document.getElementById("error");
+  const chartPlaceholder = document.getElementById("chartPlaceholder");
+  const chartSummary = document.getElementById("chartSummary");
+
+  const statTotal = document.getElementById("statTotal");
+  const statPrincipal = document.getElementById("statPrincipal");
+  const statProfit = document.getElementById("statProfit");
+  const statRealValue = document.getElementById("statRealValue");
+  const statCAGR = document.getElementById("statCAGR");
+  const statMultiplier = document.getElementById("statMultiplier");
+  const realLegend = document.getElementById("realLegend");
+
+  const errorFields = {
+    principal: document.getElementById("error-principal"),
+    rate: document.getElementById("error-rate"),
+    years: document.getElementById("error-years"),
+    yearlyDeposit: document.getElementById("error-yearlyDeposit")
+  };
+
+  let growthChart = null;
+  let savedScenarios = [];
+
+  const presets = {
+    worker: {
+      principal: 50000,
+      rate: 6,
+      years: 30,
+      yearlyDeposit: 12000,
+      compoundFrequency: "monthly",
+      inflationRate: 2.5,
+      enableInflation: true
+    },
+    aggressive: {
+      principal: 100000,
+      rate: 10,
+      years: 25,
+      yearlyDeposit: 30000,
+      compoundFrequency: "monthly",
+      inflationRate: 3,
+      enableInflation: true
+    },
+    conservative: {
+      principal: 80000,
+      rate: 4,
+      years: 35,
+      yearlyDeposit: 15000,
+      compoundFrequency: "yearly",
+      inflationRate: 2,
+      enableInflation: true
+    }
+  };
+
+  function applyPreset(presetName) {
+    const preset = presets[presetName];
+    if (!preset) return;
+    
+    principalInput.value = preset.principal;
+    rateInput.value = preset.rate;
+    yearsInput.value = preset.years;
+    yearlyDepositInput.value = preset.yearlyDeposit;
+    compoundFrequencySelect.value = preset.compoundFrequency;
+    inflationRateInput.value = preset.inflationRate;
+    enableInflationCheckbox.checked = preset.enableInflation;
+    
+    clearFieldErrors();
+    setTimeout(() => simulate(), 100);
+  }
+
+  function clearFieldErrors() {
+    Object.values(errorFields).forEach(el => {
+      el.classList.remove("show");
+      el.textContent = "";
+    });
+    principalInput.classList.remove("error");
+    rateInput.classList.remove("error");
+    yearsInput.classList.remove("error");
+    yearlyDepositInput.classList.remove("error");
+    errorBox.classList.remove("show");
+    errorBox.textContent = "";
+  }
+
+  function showFieldError(fieldName, message) {
+    const errorEl = errorFields[fieldName];
+    const inputEl = document.getElementById(fieldName === "yearlyDeposit" ? "yearlyDeposit" : fieldName);
+    
+    if (errorEl && inputEl) {
+      errorEl.textContent = message;
+      errorEl.classList.add("show");
+      inputEl.classList.add("error");
+    }
+  }
+
+  function validateInputs() {
+    clearFieldErrors();
+    
+    const principal = Number(principalInput.value);
+    const rate = Number(rateInput.value);
+    const years = Number(yearsInput.value);
+    const yearlyDeposit = Number(yearlyDepositInput.value || 0);
+
+    let hasError = false;
+
+    if (isNaN(principal) || principal < 0) {
+      showFieldError("principal", "请输入不小于 0 的初始本金");
+      hasError = true;
+    }
+    if (isNaN(rate) || rate <= -100) {
+      showFieldError("rate", "请输入合理的年化收益率（大于 -100%）");
+      hasError = true;
+    }
+    if (isNaN(years) || years <= 0 || years > 60) {
+      showFieldError("years", "投资年限需在 1 - 60 年之间");
+      hasError = true;
+    }
+    if (isNaN(yearlyDeposit) || yearlyDeposit < 0) {
+      showFieldError("yearlyDeposit", "每年追加存款需为不小于 0 的数值");
+      hasError = true;
+    }
+
+    return !hasError;
+  }
+
+  function simulate() {
+    if (!validateInputs()) {
+      return;
+    }
+
+    const principal = Number(principalInput.value);
+    const annualRate = Number(rateInput.value) / 100;
+    const years = Number(yearsInput.value);
+    const yearlyDeposit = Number(yearlyDepositInput.value || 0);
+    const compoundFrequency = compoundFrequencySelect.value;
+    const inflationRate = Number(inflationRateInput.value || 0) / 100;
+    const enableInflation = enableInflationCheckbox.checked;
+
+    let periodsPerYear, periodRate, monthlyDeposit;
+    switch (compoundFrequency) {
+      case "monthly":
+        periodsPerYear = 12;
+        periodRate = annualRate / 12;
+        monthlyDeposit = yearlyDeposit / 12;
+        break;
+      case "quarterly":
+        periodsPerYear = 4;
+        periodRate = annualRate / 4;
+        monthlyDeposit = yearlyDeposit / 4;
+        break;
+      default:
+        periodsPerYear = 1;
+        periodRate = annualRate;
+        monthlyDeposit = yearlyDeposit;
+    }
+
+    const totalPeriods = years * periodsPerYear;
+    const labels = [];
+    const totalValues = [];
+    const principalValues = [];
+    const realValues = [];
+
+    let totalAmount = principal;
+    let totalPrincipal = principal;
+
+    labels.push("第 0 年");
+    totalValues.push(totalAmount);
+    principalValues.push(totalPrincipal);
+    if (enableInflation) {
+      realValues.push(totalAmount);
+    }
+
+    for (let period = 1; period <= totalPeriods; period++) {
+      totalAmount = totalAmount * (1 + periodRate);
+      totalAmount += monthlyDeposit;
+      totalPrincipal += monthlyDeposit;
+
+      if (period % periodsPerYear === 0) {
+        const year = period / periodsPerYear;
+        labels.push("第 " + year + " 年");
+        totalValues.push(totalAmount);
+        principalValues.push(totalPrincipal);
+        if (enableInflation) {
+          const realValue = totalAmount / Math.pow(1 + inflationRate, year);
+          realValues.push(realValue);
+        }
+      }
+    }
+
+    const profit = totalAmount - totalPrincipal;
+    const multiplier = totalPrincipal > 0 ? (totalAmount / totalPrincipal) : 0;
+    const cagr = totalPrincipal > 0 && years > 0 
+      ? Math.pow(totalAmount / totalPrincipal, 1 / years) - 1 
+      : 0;
+    const finalRealValue = enableInflation 
+      ? totalAmount / Math.pow(1 + inflationRate, years) 
+      : totalAmount;
+
+    updateStats(totalAmount, totalPrincipal, profit, finalRealValue, cagr, multiplier);
+    updateSummary(totalAmount, totalPrincipal, years, profit, multiplier);
+    renderChart(labels, totalValues, principalValues, realValues, enableInflation);
+  }
+
+  function updateStats(totalAmount, totalPrincipal, profit, realValue, cagr, multiplier) {
+    statTotal.textContent = formatCurrency(totalAmount) + " 元";
+    statPrincipal.textContent = formatCurrency(totalPrincipal) + " 元";
+    statProfit.textContent = formatCurrency(profit) + " 元";
+    statRealValue.textContent = formatCurrency(realValue) + " 元";
+    statCAGR.textContent = formatPercent(cagr);
+    statMultiplier.textContent = multiplier.toFixed(2) + "x";
+  }
+
+  function updateSummary(totalAmount, totalPrincipal, years, profit, multiplier) {
+    chartSummary.innerHTML = `
+      <strong>${years} 年后</strong>，总资产约 <strong>${formatNumber(totalAmount)}</strong>，
+      是总投入的 <strong>${multiplier.toFixed(2)} 倍</strong>，累计收益约 <strong>${formatNumber(profit)}</strong>。
+      ${enableInflationCheckbox.checked ? `考虑通胀后，实际购买力约 <strong>${formatNumber(totalAmount / Math.pow(1 + Number(inflationRateInput.value || 0) / 100, years))}</strong>。` : ''}
+    `;
+    chartSummary.classList.add("show");
+  }
+
+  function renderChart(labels, totalValues, principalValues, realValues, showReal) {
+    const ctx = document.getElementById("growthChart").getContext("2d");
+    chartPlaceholder.style.display = "none";
+
+    if (growthChart) {
+      growthChart.destroy();
+    }
+
+    const datasets = [
+      {
+        label: "总资产（名义）",
+        data: totalValues,
+        borderColor: "rgba(255, 226, 170, 1)",
+        borderWidth: 2,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        pointBackgroundColor: "rgba(255, 241, 204, 1)",
+        pointBorderColor: "rgba(0, 0, 0, 0.8)",
+        pointHoverBorderWidth: 1.5,
+        fill: true,
+        backgroundColor: function(context) {
+          const chart = context.chart;
+          const {ctx, chartArea} = chart;
+          if (!chartArea) {
+            return "rgba(255, 239, 191, 0.1)";
+          }
+          const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+          gradient.addColorStop(0, "rgba(249, 210, 129, 0.02)");
+          gradient.addColorStop(0.4, "rgba(249, 210, 129, 0.10)");
+          gradient.addColorStop(1, "rgba(252, 231, 168, 0.30)");
+          return gradient;
+        },
+        tension: 0.25
+      },
+      {
+        label: "累计投入本金",
+        data: principalValues,
+        borderColor: "rgba(193, 162, 92, 1)",
+        borderWidth: 1.4,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        borderDash: [4, 3],
+        fill: false,
+        tension: 0
+      }
+    ];
+
+    if (showReal && realValues.length > 0) {
+      datasets.push({
+        label: "实际购买力",
+        data: realValues,
+        borderColor: "rgba(168, 213, 186, 1)",
+        borderWidth: 1.8,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+        pointBackgroundColor: "rgba(122, 184, 150, 0.8)",
+        borderDash: [5, 5],
+        fill: false,
+        tension: 0.2
+      });
+      realLegend.style.display = "inline-flex";
+    } else {
+      realLegend.style.display = "none";
+    }
+
+    growthChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: datasets
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        devicePixelRatio: Math.max(2, window.devicePixelRatio || 1),
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        plugins: {
+          chartCanvasBackground: {
+            enabled: true
+          },
+          legend: {
+            display: false
+          },
+          tooltip: {
+            enabled: true,
+            backgroundColor: "rgba(10, 8, 4, 0.95)",
+            titleColor: "#ffeec0",
+            bodyColor: "#f9e3a9",
+            borderColor: "rgba(245, 215, 123, 0.7)",
+            borderWidth: 1,
+            padding: 10,
+            displayColors: true,
+            callbacks: {
+              label: function(context) {
+                const label = context.dataset.label || "";
+                const value = context.parsed.y;
+                return label + ": " + formatCurrency(value) + " 元";
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: "rgba(245, 215, 123, 0.75)",
+              maxTicksLimit: 8,
+              font: {
+                size: 11
+              }
+            },
+            grid: {
+              color: "rgba(120, 98, 54, 0.35)",
+              drawBorder: false
+            }
+          },
+          y: {
+            ticks: {
+              color: "rgba(245, 215, 123, 0.78)",
+              callback: function(value) {
+                if (value >= 100000000) {
+                  return (value / 100000000).toFixed(1).replace(/\.0$/, "") + " 亿";
+                } else if (value >= 10000) {
+                  return (value / 10000).toFixed(1).replace(/\.0$/, "") + " 万";
+                }
+                return value;
+              },
+              font: {
+                size: 11
+              }
+            },
+            grid: {
+              color: "rgba(120, 98, 54, 0.35)",
+              drawBorder: false
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function exportChart() {
+    if (!growthChart) {
+      alert("请先生成图表");
+      return;
+    }
+    // 确保导出时图表已经按最新状态重绘
+    growthChart.update();
+    const url = growthChart.toBase64Image("image/png", 1);
+    const link = document.createElement("a");
+    link.download = "复利增长曲线_" + new Date().toISOString().slice(0, 10) + ".png";
+    link.href = url;
+    link.click();
+  }
+
+  function saveScenario() {
+    if (!validateInputs()) {
+      return;
+    }
+    const scenario = {
+      name: "方案 " + (savedScenarios.length + 1),
+      principal: Number(principalInput.value),
+      rate: Number(rateInput.value),
+      years: Number(yearsInput.value),
+      yearlyDeposit: Number(yearlyDepositInput.value || 0),
+      compoundFrequency: compoundFrequencySelect.value,
+      inflationRate: Number(inflationRateInput.value || 0),
+      enableInflation: enableInflationCheckbox.checked,
+      timestamp: new Date().toISOString()
+    };
+    savedScenarios.push(scenario);
+    localStorage.setItem("savedScenarios", JSON.stringify(savedScenarios));
+    alert("方案已保存！共保存 " + savedScenarios.length + " 个方案。");
+  }
+
+  simulateBtn.addEventListener("click", simulate);
+  exportBtn.addEventListener("click", exportChart);
+  saveScenarioBtn.addEventListener("click", saveScenario);
+  themeTag.addEventListener("click", simulate);
+
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", function() {
+      const presetName = this.getAttribute("data-preset");
+      applyPreset(presetName);
+    });
+  });
+
+  [principalInput, rateInput, yearsInput, yearlyDepositInput, compoundFrequencySelect, inflationRateInput].forEach(function (input) {
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        simulate();
+      }
+    });
+    if (input.tagName !== "SELECT") {
+      input.addEventListener("input", function() {
+        const fieldName = this.id === "yearlyDeposit" ? "yearlyDeposit" : this.id;
+        if (errorFields[fieldName]) {
+          errorFields[fieldName].classList.remove("show");
+          this.classList.remove("error");
+        }
+      });
+    }
+  });
+
+  enableInflationCheckbox.addEventListener("change", function() {
+    if (growthChart) {
+      simulate();
+    }
+  });
+
+  principalInput.value = "100000";
+  rateInput.value = "8";
+  yearsInput.value = "30";
+  yearlyDepositInput.value = "20000";
+  compoundFrequencySelect.value = "monthly";
+  inflationRateInput.value = "2.5";
+  enableInflationCheckbox.checked = true;
+
+  const saved = localStorage.getItem("savedScenarios");
+  if (saved) {
+    try {
+      savedScenarios = JSON.parse(saved);
+    } catch (e) {
+      savedScenarios = [];
+    }
+  }
+
+  window.addEventListener("load", function() {
+    setTimeout(() => {
+      simulate();
+    }, 300);
+  });
+</script>
+</body>
+</html>
